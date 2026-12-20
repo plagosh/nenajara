@@ -300,6 +300,19 @@
       margin-bottom: 0;
     }
 
+    /* Mi familia: un carrusel para fotos horizontales y otro para verticales.
+       Todas las tarjetas de un carrusel tienen la misma altura y el ancho
+       sale de la proporción real de cada foto, así nunca se recortan. */
+    .carousel-horizontales .carousel-track .photo-card,
+    .carousel-verticales .carousel-track .photo-card {
+      width: auto;
+      height: var(--alto);
+      aspect-ratio: var(--ratio);
+    }
+
+    .carousel-horizontales { --alto: clamp(190px, 38vw, 340px); --ratio: 4/3; }
+    .carousel-verticales { --alto: clamp(260px, 52vw, 440px); --ratio: 3/4; margin-top: 2.25rem; }
+
     .carousel-controls {
       display: flex;
       align-items: center;
@@ -497,12 +510,20 @@
       <h2>Mi familia</h2>
       <span class="count" id="count-familia">cargando…</span>
     </div>
-    <div class="carousel">
-      <div class="carousel-track" id="grid-familia"></div>
+    <div class="carousel carousel-horizontales">
+      <div class="carousel-track" id="grid-familia-horizontales"></div>
       <div class="carousel-controls">
-        <button class="car-btn" id="car-prev-familia" aria-label="Foto anterior">‹</button>
-        <span class="car-count" id="car-count-familia">— / —</span>
-        <button class="car-btn" id="car-next-familia" aria-label="Foto siguiente">›</button>
+        <button class="car-btn" id="car-prev-familia-horizontales" aria-label="Foto horizontal anterior">‹</button>
+        <span class="car-count" id="car-count-familia-horizontales">— / —</span>
+        <button class="car-btn" id="car-next-familia-horizontales" aria-label="Foto horizontal siguiente">›</button>
+      </div>
+    </div>
+    <div class="carousel carousel-verticales">
+      <div class="carousel-track" id="grid-familia-verticales"></div>
+      <div class="carousel-controls">
+        <button class="car-btn" id="car-prev-familia-verticales" aria-label="Foto vertical anterior">‹</button>
+        <span class="car-count" id="car-count-familia-verticales">— / —</span>
+        <button class="car-btn" id="car-next-familia-verticales" aria-label="Foto vertical siguiente">›</button>
       </div>
     </div>
   </section>
@@ -566,7 +587,7 @@
 
   <script>
     // --- Carruseles ligados a carpetas ---
-    // La página le pregunta a GitHub qué fotos hay en fotos/retratos y fotos/familia
+    // La página le pregunta a GitHub qué fotos hay en fotos/retratos y en fotos/familia/horizontales y /verticales
     // y arma los carruseles con todas las que encuentre. Para agregar o quitar fotos
     // basta con subirlas o borrarlas de esas carpetas: no hay que tocar este código.
     // Se ordenan por nombre (01, 02, 10… se ordenan bien). hero.jpg se excluye.
@@ -598,26 +619,26 @@
 
     async function buildGrid(containerId, carpeta, countId) {
       const grid = document.getElementById(containerId);
-      const contador = document.getElementById(countId);
+      const contador = countId ? document.getElementById(countId) : null;
       let nombres = [];
       try {
         nombres = await listarFotos(carpeta);
       } catch (e) {
         console.warn('No se pudo leer la carpeta fotos/' + carpeta, e);
         if (contador) contador.textContent = 'no disponible';
-        return;
+        return 0;
       }
       grid.innerHTML = nombres.map(n =>
-        `<div class="photo-card portrait"><img src="fotos/${carpeta}/${encodeURIComponent(n)}" alt="" loading="lazy"></div>`
+        `<div class="photo-card"><img src="fotos/${carpeta}/${encodeURIComponent(n)}" alt="" loading="lazy"></div>`
       ).join('');
       if (contador) contador.textContent = nombres.length + (nombres.length === 1 ? ' foto' : ' fotos');
+      return nombres.length;
 
       grid.querySelectorAll('img').forEach(img => {
         // Cada tarjeta toma la forma real de su foto (horizontal o vertical)
         img.addEventListener('load', function () {
-          const horizontal = this.naturalWidth > this.naturalHeight;
-          this.parentElement.classList.toggle('landscape', horizontal);
-          this.parentElement.classList.toggle('portrait', !horizontal);
+          // La tarjeta toma la proporción exacta de la foto: se ve completa, sin recortes
+          this.parentElement.style.aspectRatio = this.naturalWidth + ' / ' + this.naturalHeight;
         }, { once: true });
         img.addEventListener('error', function () {
           this.style.display = 'none';
@@ -634,19 +655,24 @@
       const counter = document.getElementById(counterId);
       if (!track || !track.children.length) return;
       const total = track.children.length;
+      // Las tarjetas pueden tener anchos distintos: se usa la posición real de cada una
+      function currentIndex() {
+        const left = track.scrollLeft;
+        let best = 0, dist = Infinity;
+        [...track.children].forEach((c, i) => {
+          const d = Math.abs(c.offsetLeft - track.offsetLeft - left);
+          if (d < dist) { dist = d; best = i; }
+        });
+        return best;
+      }
       function updateCounter() {
-        const card = track.children[0];
-        const cardWidth = card.getBoundingClientRect().width || 1;
-        const gap = 16;
-        const idx = Math.round(track.scrollLeft / (cardWidth + gap)) + 1;
-        const clamped = Math.min(Math.max(idx, 1), total);
-        counter.textContent = String(clamped).padStart(2, '0') + ' / ' + String(total).padStart(2, '0');
+        const idx = currentIndex() + 1;
+        counter.textContent = String(idx).padStart(2, '0') + ' / ' + String(total).padStart(2, '0');
       }
       function scrollByCards(dir) {
-        const card = track.children[0];
-        if (!card) return;
-        const cardWidth = card.getBoundingClientRect().width;
-        track.scrollBy({ left: dir * (cardWidth + 16), behavior: 'smooth' });
+        const i = Math.min(Math.max(currentIndex() + dir, 0), total - 1);
+        const c = track.children[i];
+        track.scrollTo({ left: c.offsetLeft - track.offsetLeft, behavior: 'smooth' });
       }
       prevBtn.addEventListener('click', () => scrollByCards(-1));
       nextBtn.addEventListener('click', () => scrollByCards(1));
@@ -656,8 +682,17 @@
 
     buildGrid('grid-retratos', 'retratos', 'count-retratos')
       .then(() => wireCarousel('grid-retratos', 'car-prev-retratos', 'car-next-retratos', 'car-count-retratos'));
-    buildGrid('grid-familia', 'familia', 'count-familia')
-      .then(() => wireCarousel('grid-familia', 'car-prev-familia', 'car-next-familia', 'car-count-familia'));
+    // Mi familia: fotos/familia/horizontales y fotos/familia/verticales.
+    // Basta con dejar cada foto en la carpeta que corresponde a su forma.
+    Promise.all(['horizontales', 'verticales'].map(k =>
+      buildGrid('grid-familia-' + k, 'familia/' + k, null)
+        .then(n => { wireCarousel('grid-familia-' + k, 'car-prev-familia-' + k, 'car-next-familia-' + k, 'car-count-familia-' + k); return n || 0; })
+    )).then(([h, v]) => {
+      document.getElementById('count-familia').textContent = (h + v) + ' fotos';
+      // Si una carpeta queda vacía, se oculta su carrusel
+      if (!h) document.querySelector('.carousel-horizontales').style.display = 'none';
+      if (!v) document.querySelector('.carousel-verticales').style.display = 'none';
+    });
     wireCarousel('track-frases', 'car-prev-frases', 'car-next-frases', 'car-count-frases');
 
     // Reveal on scroll
