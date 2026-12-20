@@ -327,7 +327,7 @@
     }
 
     .carousel-horizontales { --alto: clamp(190px, 38vw, 340px); --ratio: 4/3; }
-    .carousel-verticales { --alto: clamp(260px, 52vw, 440px); --ratio: 3/4; margin-top: 2.25rem; }
+    .carousel-verticales { --alto: clamp(260px, 52vw, 440px); --ratio: 3/4; }
 
     .carousel-controls {
       display: flex;
@@ -526,14 +526,6 @@
       <h2>Mi familia</h2>
       <span class="count" id="count-familia">cargando…</span>
     </div>
-    <div class="carousel carousel-horizontales">
-      <div class="carousel-track" id="grid-familia-horizontales"></div>
-      <div class="carousel-controls">
-        <button class="car-btn" id="car-prev-familia-horizontales" aria-label="Foto horizontal anterior">‹</button>
-        <span class="car-count" id="car-count-familia-horizontales">— / —</span>
-        <button class="car-btn" id="car-next-familia-horizontales" aria-label="Foto horizontal siguiente">›</button>
-      </div>
-    </div>
     <div class="carousel carousel-verticales">
       <div class="carousel-track" id="grid-familia-verticales"></div>
       <div class="carousel-controls">
@@ -553,6 +545,17 @@
       Aunque su partida dejó un vacío enorme, nos queda la fortuna de haber compartido tantos años con ella, de haber aprendido de su fortaleza y de haber recibido su amor a su manera. Se va su presencia física, pero queda su esencia, su alegría, su carácter y todo lo que construyó junto a los suyos.
       
       Porque una mujer como ella no se olvida. Su historia seguirá viva en cada recuerdo, en cada sonrisa y en el corazón de las generaciones que llevan un pedacito de ella. Con amor, hoy y siempre.</span></p>
+  </section>
+
+  <section class="gallery-section reveal" id="familia-horizontales">
+    <div class="carousel carousel-horizontales">
+      <div class="carousel-track" id="grid-familia-horizontales"></div>
+      <div class="carousel-controls">
+        <button class="car-btn" id="car-prev-familia-horizontales" aria-label="Foto horizontal anterior">‹</button>
+        <span class="car-count" id="car-count-familia-horizontales">— / —</span>
+        <button class="car-btn" id="car-next-familia-horizontales" aria-label="Foto horizontal siguiente">›</button>
+      </div>
+    </div>
   </section>
 
   <section class="gallery-section reveal" id="frases">
